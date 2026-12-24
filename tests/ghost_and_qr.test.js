@@ -45,6 +45,7 @@ test('GhostRecorder records 10Hz keyframes, interpolates live split deltas, and 
   const savedGhost = kiosk.getChampionGhostForMode('combine_75');
   assert.equal(savedGhost.callsign, 'C9-ABHI');
   assert.equal(savedGhost.finalScore, 128400);
+  kiosk.close();
 
   // Build synthetic pro ghost sanity check
   const apmGhost = buildSyntheticProGhost('apm_30', 30, 'C9-GDC27');

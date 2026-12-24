@@ -123,6 +123,9 @@ export class BoothKioskManager {
     if (ChannelCtor) {
       try {
         this.channel = new ChannelCtor(BROADCAST_CHANNEL_NAME);
+        if (typeof this.channel.unref === 'function') {
+          this.channel.unref();
+        }
         this.channel.onmessage = (ev) => {
           if (ev && ev.data) {
             for (const fn of this.listeners) fn(ev.data);
