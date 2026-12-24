@@ -1,16 +1,13 @@
 /**
- * Offline-First Event Booth Kiosk Store & Dual-Monitor Live Spectator Broadcaster
- *
- * Designed specifically for convention-center esports booths (DreamHack, VCT, LCS, GDC)
- * where venue Wi-Fi is unreliable or unavailable.
- * - Stores Top-25 leaderboard & daily booth throughput metrics locally in `localStorage`.
- * - Broadcasts live 20-Hz match telemetry & leaderboard updates across monitors via
- *   `BroadcastChannel('skypulse_c9_live_booth')` with zero network dependency.
+ * Offline-First Event Booth Kiosk Store, Ghost Replay Vault, 1v1 Friend Duel Coordinator,
+ * Sustained Booth Endurance Verifier, and Dual-Monitor Live Spectator Broadcaster.
  */
 
 import { getDailyBoothSeed } from './prng.js';
+import { SkyPulseArena, GAME_MODES } from './arena.js';
+import { buildSyntheticProGhost } from './ghost.js';
 
-export const STORAGE_KEY = 'skypulse_c9_booth_store_v1';
+export const STORAGE_KEY = 'skypulse_c9_booth_store_v2';
 export const BROADCAST_CHANNEL_NAME = 'skypulse_c9_live_booth';
 
 const DEFAULT_PACESETTERS = Object.freeze([
@@ -24,6 +21,7 @@ const DEFAULT_PACESETTERS = Object.freeze([
     medianReactionMs: 188,
     accuracyPct: 91,
     peakCombo: 38,
+    apm: 168,
     modeId: 'combine_75',
     seed: 'C9-PACESETTER',
     isPacesetter: true,
@@ -39,6 +37,7 @@ const DEFAULT_PACESETTERS = Object.freeze([
     medianReactionMs: 214,
     accuracyPct: 87,
     peakCombo: 31,
+    apm: 149,
     modeId: 'combine_75',
     seed: 'C9-PACESETTER',
     isPacesetter: true,
@@ -54,7 +53,8 @@ const DEFAULT_PACESETTERS = Object.freeze([
     medianReactionMs: 239,
     accuracyPct: 83,
     peakCombo: 24,
-    modeId: 'combine_75',
+    apm: 134,
+    modeId: 'tactical_45',
     seed: 'C9-PACESETTER',
     isPacesetter: true,
     completedAtIso: '2026-12-24T09:10:00.000Z'
@@ -69,7 +69,8 @@ const DEFAULT_PACESETTERS = Object.freeze([
     medianReactionMs: 268,
     accuracyPct: 78,
     peakCombo: 18,
-    modeId: 'combine_75',
+    apm: 122,
+    modeId: 'apm_30',
     seed: 'C9-PACESETTER',
     isPacesetter: true,
     completedAtIso: '2026-12-24T09:15:00.000Z'
@@ -84,6 +85,7 @@ const DEFAULT_PACESETTERS = Object.freeze([
     medianReactionMs: 304,
     accuracyPct: 73,
     peakCombo: 13,
+    apm: 105,
     modeId: 'combine_75',
     seed: 'C9-PACESETTER',
     isPacesetter: true,
@@ -110,8 +112,8 @@ function createMemoryStorage() {
 
 export class BoothKioskManager {
   constructor(options = {}) {
-    this.storage = options.storage || (typeof globalThis !== 'undefined' && globalThis.localStorage
-      ? globalThis.localStorage
+    this.storage = options.storage || (typeof window !== 'undefined' && window.localStorage
+      ? window.localStorage
       : createMemoryStorage());
     this.channel = null;
     this.listeners = new Set();
@@ -141,9 +143,11 @@ export class BoothKioskManager {
       activeTournamentSeed: getDailyBoothSeed(),
       lockTournamentSeed: true,
       defaultModeId: 'combine_75',
+      cvdHighContrast: false,
       totalSessionsPlayed: 0,
       fastestReactionMs: 188,
       highestScore: 94850,
+      championGhosts: {},
       leaderboard: DEFAULT_PACESETTERS.map((entry) => ({ ...entry }))
     };
   }
@@ -162,6 +166,8 @@ export class BoothKioskManager {
         this.#persist(fallback);
         return fallback;
       }
+      parsed.championGhosts = parsed.championGhosts || {};
+      parsed.cvdHighContrast = Boolean(parsed.cvdHighContrast);
       return parsed;
     } catch {
       const recovered = this.#defaultState();
@@ -190,11 +196,26 @@ export class BoothKioskManager {
   }
 
   /**
-   * Records a completed fan session, updates booth analytics, sorts Top-25 leaderboard,
-   * and broadcasts immediately to any connected 2nd-monitor Spectator Display.
+   * Returns the recorded #1 Booth Champion Ghost for `modeId`, or a smooth synthetic
+   * Pro Pacesetter Ghost so every challenger always has an exciting live rival cursor!
    */
-  recordCompletedMatch(summary) {
+  getChampionGhostForMode(modeId = 'combine_75') {
+    const normalizedMode = GAME_MODES[modeId] ? modeId : 'combine_75';
+    const saved = this.state.championGhosts?.[normalizedMode];
+    if (saved && Array.isArray(saved.frames) && saved.frames.length > 2) {
+      return saved;
+    }
+    const modeSpec = GAME_MODES[normalizedMode];
+    return buildSyntheticProGhost(normalizedMode, modeSpec.durationSec, this.state.activeTournamentSeed);
+  }
+
+  /**
+   * Records a completed fan session, stores new #1 Ghost Replay track if record broken,
+   * updates booth analytics, and broadcasts immediately to 2nd-monitor Spectator TV.
+   */
+  recordCompletedMatch(summary, recordedGhost = null) {
     const callsign = sanitizeCallsign(summary.callsign);
+    const modeId = GAME_MODES[summary.modeId] ? summary.modeId : 'combine_75';
     const entry = {
       id: `fan-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       callsign,
@@ -205,7 +226,8 @@ export class BoothKioskManager {
       medianReactionMs: Math.max(90, Math.round(summary.medianReactionMs || 420)),
       accuracyPct: Math.max(0, Math.min(100, Math.round(summary.accuracyPct || 0))),
       peakCombo: Math.max(0, Math.round(summary.peakCombo || 0)),
-      modeId: summary.modeId || 'combine_75',
+      apm: Math.max(0, Math.round(summary.apm || 0)),
+      modeId,
       seed: summary.seed || this.state.activeTournamentSeed,
       isPacesetter: false,
       completedAtIso: summary.completedAtIso || new Date().toISOString()
@@ -216,6 +238,21 @@ export class BoothKioskManager {
       .slice(0, 25);
 
     const rank = nextLeaderboard.findIndex((item) => item.id === entry.id) + 1;
+
+    // Save new mode Champion Ghost whenever this run beats the existing mode ghost
+    const prevModeGhost = this.state.championGhosts?.[modeId];
+    if (
+      recordedGhost &&
+      Array.isArray(recordedGhost.frames) &&
+      recordedGhost.frames.length > 2 &&
+      (!prevModeGhost || entry.score >= (prevModeGhost.finalScore || 0))
+    ) {
+      this.state.championGhosts[modeId] = {
+        ...recordedGhost,
+        callsign,
+        finalScore: entry.score
+      };
+    }
 
     this.state.totalSessionsPlayed += 1;
     this.state.highestScore = Math.max(this.state.highestScore, entry.score);
@@ -239,6 +276,13 @@ export class BoothKioskManager {
     };
   }
 
+  toggleCvdHighContrast() {
+    this.state.cvdHighContrast = !this.state.cvdHighContrast;
+    this.#persist(this.state);
+    this.broadcast({ type: 'CONFIG_UPDATED', state: this.getState() });
+    return this.state.cvdHighContrast;
+  }
+
   updateBoothConfig(patch = {}) {
     if (typeof patch.boothName === 'string' && patch.boothName.trim()) {
       this.state.boothName = patch.boothName.trim().slice(0, 56);
@@ -249,7 +293,10 @@ export class BoothKioskManager {
     if (typeof patch.lockTournamentSeed === 'boolean') {
       this.state.lockTournamentSeed = patch.lockTournamentSeed;
     }
-    if (['combine_75', 'clutch_45', 'lightning_30'].includes(patch.defaultModeId)) {
+    if (typeof patch.cvdHighContrast === 'boolean') {
+      this.state.cvdHighContrast = patch.cvdHighContrast;
+    }
+    if (GAME_MODES[patch.defaultModeId]) {
       this.state.defaultModeId = patch.defaultModeId;
     }
     this.#persist(this.state);
@@ -257,9 +304,6 @@ export class BoothKioskManager {
     return this.getState();
   }
 
-  /**
-   * Resets live fan scores for a fresh event day while optionally keeping pacesetters.
-   */
   resetBoothDay({ keepPacesetters = true } = {}) {
     const fresh = this.#defaultState();
     if (!keepPacesetters) {
@@ -288,6 +332,15 @@ export class BoothKioskManager {
     this.broadcast({
       type: 'KIOSK_STATUS',
       status,
+      state: this.getState(),
+      sentAtMs: Date.now()
+    });
+  }
+
+  broadcastDuelResult(duelReport) {
+    this.broadcast({
+      type: 'DUEL_COMPLETED',
+      duelReport,
       state: this.getState(),
       sentAtMs: Date.now()
     });
@@ -322,4 +375,51 @@ export class BoothKioskManager {
       this.channel = null;
     }
   }
+}
+
+/**
+ * Runs a live in-browser / CI 500-Session Sustained Booth Endurance Self-Test
+ * proving clean state resets and zero residual entity leaks across an entire convention day.
+ */
+export function runSustainedBoothEnduranceBenchmark(sessions = 500) {
+  const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const arena = new SkyPulseArena({ seed: 'C9-ENDURANCE-500', mode: 'apm_30' });
+  let leakedEntities = 0;
+
+  for (let i = 1; i <= sessions; i += 1) {
+    arena.configure({
+      seed: 'C9-ENDURANCE-500',
+      mode: i % 3 === 0 ? 'tactical_45' : (i % 2 === 0 ? 'combine_75' : 'apm_30'),
+      callsign: `FAN-${i}`,
+      attractMode: false
+    });
+    arena.step(0.04);
+    if (arena.targets[0]) {
+      arena.fireShot(arena.targets[0].x, arena.targets[0].y);
+    }
+    arena.triggerDash(760, 380);
+    arena.reset();
+
+    const residual = arena.particles.length
+      + arena.shockwaves.length
+      + arena.floatingTexts.length
+      + arena.impactRings.length
+      + arena.stats.shotsFired
+      + arena.score;
+    if (residual !== 0) {
+      leakedEntities += residual;
+    }
+  }
+
+  const elapsedMs = Number(
+    ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0).toFixed(1)
+  );
+
+  return {
+    sessionsSimulated: sessions,
+    elapsedMs,
+    avgResetUs: Number(((elapsedMs * 1000) / Math.max(1, sessions)).toFixed(1)),
+    leakedEntities,
+    passed: leakedEntities === 0
+  };
 }

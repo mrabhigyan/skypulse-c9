@@ -1,4 +1,4 @@
-const CACHE_NAME = 'skypulse-c9-booth-pwa-v1';
+const CACHE_NAME = 'skypulse-c9-booth-pwa-v2';
 const OFFLINE_ASSETS = [
   './',
   './index.html',
@@ -6,9 +6,11 @@ const OFFLINE_ASSETS = [
   './manifest.webmanifest',
   './src/engine/prng.js',
   './src/engine/telemetry.js',
+  './src/engine/ghost.js',
   './src/engine/arena.js',
   './src/engine/kiosk.js',
   './src/audio/synth.js',
+  './src/ui/qrcode.js',
   './src/ui/renderer.js',
   './src/ui/app.js'
 ];
