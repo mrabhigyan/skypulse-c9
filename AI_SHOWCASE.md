@@ -1,6 +1,7 @@
 # AI-Powered Workflow Story: Engineering an Air-Gapped 60-FPS Esports Booth Arena with JetBrains Junie CLI, IDE Run Profiles, and Qodana
 
 > **Project:** [SkyPulse C9](https://mrabhigyan.github.io/skypulse-c9/) (`https://github.com/mrabhigyan/skypulse-c9`)  
+> **Narrated 1080p Demo Video:** https://youtu.be/FdtxvnEGEsU  
 > **Hackathon Track:** Category 3 — Event Mini-Games + Bonus Award: Best AI-Powered Workflow Story  
 > **Author:** Abhigyan Singh (`@mrabhigyan`, Founder at [Indratos](https://indratos.com))
 

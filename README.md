@@ -6,6 +6,7 @@
 
 > **Live Playable Booth Kiosk (Zero Install, Offline PWA):** **https://mrabhigyan.github.io/skypulse-c9/**  
 > **Live 2nd-Monitor Zero-Wi-Fi Spectator TV View:** **https://mrabhigyan.github.io/skypulse-c9/?mode=spectator**  
+> **Official Narrated 1080p YouTube Demo (`01:05`):** **https://youtu.be/FdtxvnEGEsU**  
 > **\$1,000 Bonus AI Workflow Case Study:** **[`AI_SHOWCASE.md`](./AI_SHOWCASE.md)**
 
 **SkyPulse C9** is an offline-first, 60-FPS browser esports event booth reflex and tactical aim mini-game built for **Category 3 (Event Mini-Games)** of the **Cloud9 x JetBrains: Sky's The Limit Hackathon**.
