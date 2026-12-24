@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Node Engine Tests" type="NodeJSConfigurationType" application-parameters="--test tests/engine.test.js tests/kiosk.test.js" path-to-node="node" working-dir="$PROJECT_DIR$">
+    <method v="2" />
+  </configuration>
+</component>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#040917" />
+  <meta name="description" content="SkyPulse C9 — Offline-First 60-FPS Esports Event Booth Reflex & Tactical Aim Mini-Game with Dual-Monitor Live Spectator Leaderboard." />
+  <title>SkyPulse C9 · Esports Event Booth Reflex &amp; Tactical Aim Arena</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23040917'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%2300AEEF' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23FACC15'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="kiosk-shell">
+    <!-- Top Booth Broadcast Bar -->
+    <header class="topbar">
+      <div class="brand-cluster">
+        <div class="brand-emblem" aria-hidden="true">
+          <span></span>
+        </div>
+        <div>
+          <div class="eyebrow-row">
+            <span class="badge-sky">SKYPULSE C9</span>
+            <span class="badge-offline">OFFLINE BOOTH PWA · ZERO WI-FI READY</span>
+          </div>
+          <h1 id="booth-title" class="booth-heading">CLOUD9 x JETBRAINS · EVENT BOOTH ARENA #1</h1>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-chip"><span>FANS PLAYED</span><strong id="stat-sessions">0</strong></div>
+        <div class="kpi-chip"><span>BOOTH RECORD</span><strong id="stat-highscore">14,850</strong></div>
+        <div class="kpi-chip"><span>BEST REFLEX</span><strong id="stat-reflex">188 ms</strong></div>
+        <div class="kpi-chip"><span>SEED</span><strong id="stat-seed">C9-BOOTH</strong></div>
+      </div>
+
+      <div class="action-strip">
+        <button id="open-spectator-btn" type="button" class="btn-ghost accent-border" title="Launch live zero-Wi-Fi Big-Screen Booth Leaderboard for 2nd monitor">
+          2ND-MONITOR TV
+        </button>
+        <button id="mute-btn" type="button" class="btn-ghost">AUDIO: SYNTH ON</button>
+        <button id="admin-btn" type="button" class="btn-ghost">BOOTH STAFF</button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Booth Workspace: 16:9 60-FPS Arena + Live Local Top-10 Podium -->
+    <main class="main-stage">
+      <section class="arena-viewport" aria-label="SkyPulse C9 Esports Combine Arena">
+        <canvas id="arena-canvas" width="1280" height="720"></canvas>
+
+        <!-- Kiosk Attract / Challenger Entry Overlay -->
+        <div id="attract-overlay" class="overlay-card attract-card">
+          <div class="attract-pill">CATEGORY 3 · EVENT BOOTH MINI-GAME · ZERO TUTORIAL</div>
+          <h2>TEST YOUR PRO ESPORTS REFLEXES</h2>
+          <p class="attract-lead">
+            75-second 3-phase tactical gauntlet built for fast-moving Cloud9 event lines.
+            Benchmark your <strong>Flick Latency (ms)</strong>, <strong>Strafe-Tracking</strong>, and <strong>Clutch Overtime</strong> against pro combine tiers.
+          </p>
+
+          <div class="controls-mini-grid">
+            <div class="ctrl-box">
+              <strong>LEFT-CLICK / HOLD</strong>
+              <span>Snap Sky Orbs · 2x Inner Bullseye · Lock Beam on Strafe Shields</span>
+            </div>
+            <div class="ctrl-box">
+              <strong>RIGHT-CLICK / SPACE</strong>
+              <span>Sky-Dash Blink through Amber EMP Shock-Rings (+160 Style Bonus)</span>
+            </div>
+            <div class="ctrl-box">
+              <strong>3 RAPID CLEARS (&lt;1s)</strong>
+              <span>Triggers <strong>2.5x SKY-SURGE OVERDRIVE</strong> · Avoid Crimson Decoys!</span>
+            </div>
+          </div>
+
+          <div class="challenger-form">
+            <label class="field">
+              <span>FAN CALLSIGN</span>
+              <input id="callsign-input" type="text" maxlength="12" placeholder="ENTER TAG (e.g. C9-ABHI)" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>QUEUE MODE</span>
+              <select id="mode-select">
+                <option value="combine_75">75s Booth Combine (3 Phases)</option>
+                <option value="clutch_45">45s Pro Clutch Blitz (Hard)</option>
+                <option value="lightning_30">30s Lightning Line-Mover</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>TOURNAMENT SEED</span>
+              <input id="seed-input" type="text" maxlength="20" readonly title="Locked by Booth Staff for fair same-seed tournament spawns" />
+            </label>
+          </div>
+
+          <div class="cta-row">
+            <button id="start-match-btn" type="button" class="btn-primary">
+              START BOOTH GAUNTLET (ENTER / SPACE)
+            </button>
+            <button id="quick-30-btn" type="button" class="btn-secondary">
+              30s EXPRESS QUEUE
+            </button>
+          </div>
+        </div>
+
+        <!-- Post-Match Pro Esports Telemetry & Instant Kiosk Reset Overlay -->
+        <div id="results-overlay" class="overlay-card results-card hidden">
+          <div class="results-header">
+            <div>
+              <span id="res-rank-badge" class="rank-pill">BOOTH LEADERBOARD RANK #1</span>
+              <h2 id="res-callsign" class="res-player">C9-FAN</h2>
+              <div id="res-tier" class="res-tier-line">C9 CHAMPIONSHIP ROSTER · 8200 SR</div>
+            </div>
+            <div class="res-total-box">
+              <span>FINAL SCORE</span>
+              <strong id="res-score">15,420</strong>
+            </div>
+          </div>
+
+          <div class="results-body">
+            <div class="radar-panel">
+              <div class="panel-caption">5-AXIS SKILL RADAR (GOLD = PRO BASELINE)</div>
+              <canvas id="skill-radar-canvas" width="295" height="235"></canvas>
+            </div>
+
+            <div class="telemetry-panel">
+              <div class="metrics-grid">
+                <div class="metric-tile"><span>MEDIAN REACTION</span><strong id="res-reaction">198 ms</strong></div>
+                <div class="metric-tile"><span>FLICK ACCURACY</span><strong id="res-accuracy">89%</strong></div>
+                <div class="metric-tile"><span>STRAFE TRACKING</span><strong id="res-tracking">84%</strong></div>
+                <div class="metric-tile"><span>PEAK COMBO</span><strong id="res-combo">29x</strong></div>
+                <div class="metric-tile"><span>CLEAR PACE</span><strong id="res-tpm">52.0/min</strong></div>
+                <div class="metric-tile"><span>PRO BENCHMARK</span><strong id="res-pro-bench" class="bench-small">Tier-1 Ready</strong></div>
+              </div>
+              <div class="coach-box">
+                <span>AI COMBINE ANALYST</span>
+                <p id="res-coach">Elite first-shot snap latency — your Time-to-Damage rivals tournament pros.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="results-actions">
+            <button id="next-fan-btn" type="button" class="btn-primary">
+              NEXT FAN IN LINE · CLEAN RESET (SPACE)
+            </button>
+            <button id="replay-same-btn" type="button" class="btn-secondary">
+              REMATCH SAME TAG
+            </button>
+            <button id="download-card-btn" type="button" class="btn-ghost accent-border">
+              SAVE PNG SCORECARD
+            </button>
+          </div>
+          <div id="auto-reset-timer" class="auto-reset-note">Auto-resetting kiosk for next fan in 35s</div>
+        </div>
+      </section>
+
+      <!-- Live Offline Booth Top-10 Leaderboard Sidebar -->
+      <aside class="leaderboard-rail" aria-label="Local Offline Booth Leaderboard">
+        <div class="rail-header">
+          <div>
+            <span class="rail-eyebrow">LOCAL ZERO-WIFI STORAGE</span>
+            <h3>BOOTH TOP 10</h3>
+          </div>
+          <span class="live-indicator">LIVE</span>
+        </div>
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+        <div class="rail-footer">
+          <div><strong>Dual-Screen Booth Tip:</strong> Click <em>2ND-MONITOR TV</em> above to project a live 20Hz spectator scoreboard onto an overhead booth TV with zero Wi-Fi.</div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Booth Staff Admin Modal -->
+    <div id="admin-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title">
+      <div class="modal-card">
+        <h3 id="admin-modal-title">Booth Staff Kiosk Configuration</h3>
+        <p class="modal-sub">All settings and high scores persist 100% offline in local browser storage and sync live to Spectator TV tabs.</p>
+        <label class="field">
+          <span>EVENT BOOTH DISPLAY TITLE</span>
+          <input id="admin-booth-name" type="text" maxlength="56" />
+        </label>
+        <label class="field">
+          <span>ACTIVE TOURNAMENT SEED (FAIR SPAWN LOCK)</span>
+          <input id="admin-seed" type="text" maxlength="24" />
+        </label>
+        <label class="checkbox-row">
+          <input id="admin-lock-seed" type="checkbox" checked />
+          <span>Lock tournament seed across all fans for identical spawn fairness</span>
+        </label>
+        <div class="modal-actions">
+          <button id="save-admin-btn" type="button" class="btn-primary">SAVE BOOTH CONFIG</button>
+          <button id="export-json-btn" type="button" class="btn-secondary">EXPORT SCORES JSON</button>
+          <button id="reset-booth-btn" type="button" class="btn-danger">NEW EVENT DAY RESET</button>
+          <button id="close-admin-btn" type="button" class="btn-ghost">CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mandatory Clear Brand & Asset Compliance Disclaimer -->
+    <footer class="compliance-footer">
+      Independent hackathon entry built by <strong>Abhigyan Singh (Indratos)</strong> using JetBrains tools (`Junie`, `.idea` WebStorm/Rider config, `Qodana`) for the
+      <strong>Cloud9 x JetBrains: Sky's The Limit Hackathon</strong>. Not owned or officially endorsed by Cloud9, JetBrains, or Riot Games.
+      100% original procedural vector artwork, WebAudio synthesis, and open-access esports combine benchmarks.
+    </footer>
+  </div>
+
+  <script type="module">
+    import { bootSkyPulseApp } from './src/ui/app.js';
+    bootSkyPulseApp();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

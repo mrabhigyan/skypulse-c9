@@ -1,0 +1,19 @@
+{
+  "name": "skypulse-c9",
+  "version": "1.0.0",
+  "description": "SkyPulse C9 — Offline-First 60-FPS Esports Event Booth Reflex & Tactical Aim Mini-Game with Dual-Monitor Live Spectator Leaderboard (Cloud9 x JetBrains Hackathon)",
+  "type": "module",
+  "license": "MIT",
+  "author": "Abhigyan Singh <singhabhigyan007@gmail.com> (https://indratos.com)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mrabhigyan/skypulse-c9.git"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node scripts/serve-kiosk.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

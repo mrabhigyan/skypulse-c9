@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Booth Multi-Station Audit Tests" type="tests" factoryName="Unittests">
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="SCRIPT_NAME" value="tests" />
+    <method v="2" />
+  </configuration>
+</component>

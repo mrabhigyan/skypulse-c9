@@ -1,0 +1,10 @@
+{
+  "name": "SkyPulse C9 — Esports Event Booth Arena",
+  "short_name": "SkyPulse C9",
+  "description": "Offline-first 60-FPS Cloud9 x JetBrains esports booth reflex and tactical aim mini-game with dual-monitor live leaderboard.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#040917",
+  "theme_color": "#00AEEF"
+}
