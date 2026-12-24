@@ -126,6 +126,36 @@ export class SkyPulseAudioSynth {
           this.#tone({ freq: 587.33, endFreq: 1174.66, type: 'sawtooth', duration: 0.14, gain: 0.09, pan });
           break;
         }
+        case 'counter_snipe': {
+          this.#tone({ freq: 740, endFreq: 1480, type: 'triangle', duration: 0.16, gain: 0.15, pan });
+          this.#tone({ freq: 1108.73, endFreq: 1760, type: 'sine', duration: 0.18, gain: 0.10, delay: 0.03, pan });
+          break;
+        }
+        case 'sniper_lock': {
+          this.#tone({ freq: 880, endFreq: 1174.66, type: 'sine', duration: 0.09, gain: 0.075, pan });
+          this.#tone({ freq: 1174.66, endFreq: 1396.91, type: 'sine', duration: 0.09, gain: 0.075, delay: 0.10, pan });
+          break;
+        }
+        case 'boss_armor_break': {
+          this.#tone({ freq: 220, endFreq: 82.41, type: 'sawtooth', duration: 0.36, gain: 0.16, pan: 0 });
+          this.#tone({ freq: 659.25, endFreq: 1318.5, type: 'triangle', duration: 0.32, gain: 0.14, delay: 0.04, pan });
+          break;
+        }
+        case 'sky_nova': {
+          this.#tone({ freq: 196, endFreq: 783.99, type: 'triangle', duration: 0.38, gain: 0.16, pan: -0.25 });
+          this.#tone({ freq: 293.66, endFreq: 1174.66, type: 'sine', duration: 0.42, gain: 0.13, delay: 0.05, pan: 0.25 });
+          break;
+        }
+        case 'heat_up': {
+          const base = 392 + (ev.heatLevel || 2) * 80;
+          this.#tone({ freq: base, endFreq: base * 1.35, type: 'triangle', duration: 0.18, gain: 0.09, pan: 0 });
+          break;
+        }
+        case 'sniper_zap':
+        case 'shield_break': {
+          this.#tone({ freq: 185, endFreq: 58, type: 'sawtooth', duration: 0.28, gain: 0.16, pan });
+          break;
+        }
         case 'cover_block': {
           this.#tone({ freq: 240, endFreq: 175, type: 'triangle', duration: 0.07, gain: 0.07, pan });
           break;

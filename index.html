@@ -50,10 +50,15 @@
       <section class="arena-viewport" aria-label="SkyPulse C9 Esports Combine Arena">
         <canvas id="arena-canvas" width="1280" height="720"></canvas>
 
-        <!-- Touchscreen Kiosk Sky-Dash Quick Pad -->
-        <button id="touch-dash-btn" type="button" class="touch-dash-fab hidden">
-          SKY-DASH [SPACE / RMB]
-        </button>
+        <!-- Touchscreen Kiosk Tactical Action Pads -->
+        <div id="touch-action-bar" class="touch-action-bar hidden">
+          <button id="touch-nova-btn" type="button" class="touch-nova-fab">
+            SKY-NOVA [E]: 0%
+          </button>
+          <button id="touch-dash-btn" type="button" class="touch-dash-fab">
+            SKY-DASH [SPACE / RMB]
+          </button>
+        </div>
 
         <!-- Kiosk Attract / Challenger Entry Overlay -->
         <div id="attract-overlay" class="overlay-card attract-card">
@@ -73,16 +78,16 @@
 
           <div class="controls-mini-grid">
             <div class="ctrl-box">
-              <strong>LEFT-CLICK / RT</strong>
-              <span>Shoot Sky Orbs · 2x Inner Bullseye · Hold Beam on Armored Shields</span>
+              <strong>LMB / RT · DISCIPLINE AIM</strong>
+              <span>Counter-snipe Violet Lasers · Read Strafe Jukers · Snap 1-2-3 Flick Chains</span>
             </div>
             <div class="ctrl-box">
-              <strong>RIGHT-CLICK / SPACE / LB</strong>
-              <span>Sky-Dash Blink through Amber EMP Shock-Rings (+160 Style Bonus)</span>
+              <strong>RMB / SPACE / LB · SKY-DASH</strong>
+              <span>Blink through EMP Shock-Rings &amp; Sniper Locks (+1 Aegis Shield Restore)</span>
             </div>
             <div class="ctrl-box">
-              <strong>3 RAPID CLEARS (&lt;1s)</strong>
-              <span>Ignites <strong>2.5x SKY-SURGE OVERDRIVE</strong> · Skip Crimson X Decoys!</span>
+              <strong>KEY [E / Q] · SKY-NOVA ULT</strong>
+              <span>At 100% Charge: Detonates Threats + <strong>0.52x Chronos Bullet-Time</strong>!</span>
             </div>
           </div>
 
@@ -94,6 +99,14 @@
             <label id="p2-field-wrap" class="field hidden">
               <span>PLAYER 2 CALLSIGN (1v1 RIVAL)</span>
               <input id="callsign-p2-input" type="text" maxlength="12" placeholder="RIVAL TAG (e.g. JB-JUNIE)" autocomplete="off" />
+            </label>
+            <label class="field">
+              <span>DIFFICULTY TIER</span>
+              <select id="difficulty-select">
+                <option value="pro" selected>C9 Pro Roster (Hard · 1.35x)</option>
+                <option value="nightmare">Sky Nightmare (1.85x · Sudden Death)</option>
+                <option value="varsity">Varsity Booth (Standard · 1.0x)</option>
+              </select>
             </label>
             <label class="field">
               <span>ESPORTS SKILL DRILL</span>

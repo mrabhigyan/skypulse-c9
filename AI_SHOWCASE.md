@@ -68,7 +68,7 @@ Every commit runs both `.github/workflows/ci.yml` (11 deterministic Node engine/
 | :--- | :--- |
 | **Runtime Dependencies** | **`0`** (100% self-contained ES2023 + offline PWA Service Worker) |
 | **Sustained Booth Endurance Benchmark** | **`500` consecutive player resets in `< 25 ms`** (`0` leaked entities) |
-| **Automated Test Coverage** | **`12/12` passing** (Node physics, Ghost interpolation, Cover Peek, ISO QR tampering, & Python multi-station merger) |
+| **Automated Test Coverage** | **`15/15` passing** (Node physics, 3 Difficulty Tiers, Adaptive Heat I–V, Jukers/Snipers/1-2-3 Chains, Boss Armor Break, Ghost, Cover Peek, ISO QR, & Python merger) |
 | **Offline / Air-Gapped Capabilities** | Offline PWA + `BroadcastChannel` 2nd-Monitor TV + Pure-JS ISO QR Phone Scorecard + Python USB Podium Merger |
 | **Accessibility & Input Support** | Mouse/KB + Touchscreen Dash Pad + HTML5 Gamepad Haptics + Okabe-Ito `CVD` High-Contrast Palette + Spatial Stereo WebAudio |
 | **JetBrains Tooling in Workflow & Repo** | `JetBrains Junie CLI v4327.12`, `.junie/AGENTS.md` & `guidelines.md`, `.idea/` IDE Run Profiles, `qodana.yaml`, & `JetBrains/qodana-action` CI |

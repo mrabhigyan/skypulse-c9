@@ -4,7 +4,7 @@
  */
 
 import { getDailyBoothSeed } from './prng.js';
-import { SkyPulseArena, GAME_MODES } from './arena.js';
+import { SkyPulseArena, GAME_MODES, DIFFICULTY_TIERS } from './arena.js';
 import { buildSyntheticProGhost } from './ghost.js';
 
 export const STORAGE_KEY = 'skypulse_c9_booth_store_v2';
@@ -146,6 +146,7 @@ export class BoothKioskManager {
       activeTournamentSeed: getDailyBoothSeed(),
       lockTournamentSeed: true,
       defaultModeId: 'combine_75',
+      defaultDifficultyId: 'pro',
       cvdHighContrast: false,
       totalSessionsPlayed: 0,
       fastestReactionMs: 188,
@@ -170,6 +171,7 @@ export class BoothKioskManager {
         return fallback;
       }
       parsed.championGhosts = parsed.championGhosts || {};
+      parsed.defaultDifficultyId = DIFFICULTY_TIERS[parsed.defaultDifficultyId] ? parsed.defaultDifficultyId : 'pro';
       parsed.cvdHighContrast = Boolean(parsed.cvdHighContrast);
       return parsed;
     } catch {
@@ -302,6 +304,9 @@ export class BoothKioskManager {
     if (GAME_MODES[patch.defaultModeId]) {
       this.state.defaultModeId = patch.defaultModeId;
     }
+    if (DIFFICULTY_TIERS[patch.defaultDifficultyId]) {
+      this.state.defaultDifficultyId = patch.defaultDifficultyId;
+    }
     this.#persist(this.state);
     this.broadcast({ type: 'CONFIG_UPDATED', state: this.getState() });
     return this.getState();
@@ -393,6 +398,7 @@ export function runSustainedBoothEnduranceBenchmark(sessions = 500) {
     arena.configure({
       seed: 'C9-ENDURANCE-500',
       mode: i % 3 === 0 ? 'tactical_45' : (i % 2 === 0 ? 'combine_75' : 'apm_30'),
+      difficulty: i % 3 === 0 ? 'nightmare' : 'pro',
       callsign: `FAN-${i}`,
       attractMode: false
     });
@@ -405,9 +411,12 @@ export function runSustainedBoothEnduranceBenchmark(sessions = 500) {
 
     const residual = arena.particles.length
       + arena.shockwaves.length
+      + arena.sniperBeams.length
       + arena.floatingTexts.length
       + arena.impactRings.length
       + arena.stats.shotsFired
+      + arena.heatMeter
+      + arena.novaCharge
       + arena.score;
     if (residual !== 0) {
       leakedEntities += residual;

@@ -1,8 +1,8 @@
 /**
- * Pro Esports Biomechanics Telemetry & Skill Radar Engine
+ * Pro Esports Biomechanics Telemetry & Skill Radar Engine (v3 Pro Championship Edition)
  *
  * Benchmarks player booth telemetry against open-access esports combine norms
- * (Tier-1 Tactical FPS & MOBA reflex / flick / tracking literature baselines).
+ * (Tier-1 Tactical FPS & MOBA reflex / flick / tracking / counter-strafe baselines).
  */
 
 export const PRO_BENCHMARKS = Object.freeze({
@@ -23,7 +23,7 @@ export const SKILL_TIERS = Object.freeze([
     minRating: 7600,
     accent: '#00AEEF',
     badge: 'SKY APEX',
-    summary: 'Tournament-stage reflex latency and clutch composure matching pro combine benchmarks.'
+    summary: 'Tournament-stage reflex latency, counter-snipe priority, and clutch composure.'
   },
   {
     id: 'CHALLENGER',
@@ -32,7 +32,7 @@ export const SKILL_TIERS = Object.freeze([
     minRating: 5600,
     accent: '#38BDF8',
     badge: 'TIER-1 READY',
-    summary: 'Crisp first-shot flick precision and strong strafe-tracking under EMP pressure.'
+    summary: 'Crisp first-shot flick precision, strafe reads, and strong tracking under EMP pressure.'
   },
   {
     id: 'ACADEMY',
@@ -41,7 +41,7 @@ export const SKILL_TIERS = Object.freeze([
     minRating: 3800,
     accent: '#FF318C',
     badge: 'RISING TALENT',
-    summary: 'Solid target acquisition speed and clean target discipline across multi-wave transitions.'
+    summary: 'Solid target acquisition speed and clean recoil discipline across multi-wave transitions.'
   },
   {
     id: 'VARSITY',
@@ -94,6 +94,16 @@ export function evaluateMatchTelemetry(stats) {
   const bullseyes = Math.max(0, stats.bullseyes || 0);
   const decoysHit = Math.max(0, stats.decoysHit || 0);
   const targetsCleared = Math.max(0, stats.targetsCleared || 0);
+  const counterSnipes = Math.max(0, stats.counterSnipes || 0);
+  const sniperHitsTaken = Math.max(0, stats.sniperHitsTaken || 0);
+  const jukersRead = Math.max(0, stats.jukersRead || 0);
+  const chainSweeps = Math.max(0, stats.chainSweeps || 0);
+  const novasTriggered = Math.max(0, stats.novasTriggered || 0);
+  const peakHeatLevel = clamp(Math.round(stats.peakHeatLevel || 1), 1, 5);
+  const flawlessAegis = Boolean(stats.flawlessAegis);
+  const suddenDeathEliminated = Boolean(stats.suddenDeathEliminated);
+  const difficultyRatingBonus = Number(stats.difficultyRatingBonus || 0);
+
   const trackingTicksPossible = Math.max(1, stats.trackingTicksPossible || 1);
   const trackingTicksLocked = Math.max(0, stats.trackingTicksLocked || 0);
   const shockwavesFaced = Math.max(0, stats.shockwavesFaced || 0);
@@ -123,43 +133,61 @@ export function evaluateMatchTelemetry(stats) {
 
   // 5-Axis normalized radar scores (0 - 100)
   const flickSpeedAxis = medianReactionMs > 0
-    ? Math.round(clamp(100 - ((medianReactionMs - 175) / 5.2), 18, 99))
+    ? Math.round(clamp(100 - ((medianReactionMs - 175) / 5.2) + chainSweeps * 2.5, 18, 99))
     : 25;
   const precisionAxis = Math.round(
-    clamp(accuracyPct * 0.72 + bullseyePct * 0.42 - decoysHit * 7, 12, 99)
+    clamp(accuracyPct * 0.72 + bullseyePct * 0.42 + counterSnipes * 2 - decoysHit * 7, 12, 99)
   );
-  const trackingAxis = Math.round(clamp(trackingPct * 1.06, 15, 99));
+  const trackingAxis = Math.round(clamp(trackingPct * 1.04 + jukersRead * 2.2, 15, 99));
   const dodgeAxis = shockwavesFaced > 0
-    ? Math.round(clamp(dodgePct, 15, 99))
-    : Math.round(clamp(55 + peakCombo * 1.4, 20, 92));
+    ? Math.round(clamp(dodgePct - sniperHitsTaken * 8 + (flawlessAegis ? 6 : 0), 15, 99))
+    : Math.round(clamp(55 + peakCombo * 1.4 - sniperHitsTaken * 8, 20, 94));
   const clutchAxis = Math.round(
-    clamp(24 + skySurgesTriggered * 14 + glitchNodesSquashed * 5 + peakCombo * 1.35, 15, 99)
+    clamp(
+      24 + skySurgesTriggered * 13 + glitchNodesSquashed * 4.5 + chainSweeps * 6 + novasTriggered * 6 + peakCombo * 1.25,
+      15,
+      99
+    )
   );
 
-  // Composite SkyRating (0 - 9999 SR) calibrated across 30s, 45s, and 75s modes
-  const paceNormalizedScore = Math.min(125000, score * (75 / durationSec));
+  // Composite SkyRating (0 - 9999 SR) calibrated across modes & difficulty tiers
+  const paceNormalizedScore = Math.min(145000, score * (75 / durationSec));
   const radarAverage = (flickSpeedAxis + precisionAxis + trackingAxis + dodgeAxis + clutchAxis) / 5;
   const skyRating = Math.round(
-    clamp(paceNormalizedScore * 0.044 + radarAverage * 46 - decoysHit * 140, 250, 9999)
+    clamp(
+      paceNormalizedScore * 0.041
+        + radarAverage * 46
+        + difficultyRatingBonus
+        + (flawlessAegis ? 280 : 0)
+        - decoysHit * 140
+        - (suddenDeathEliminated ? 450 : 0),
+      250,
+      9999
+    )
   );
 
   const tier = SKILL_TIERS.find((t) => skyRating >= t.minRating) || SKILL_TIERS[SKILL_TIERS.length - 1];
 
   // Actionable 1-line esports coach insight
-  let coachCallout = 'Balanced mechanics across flick, tracking, and EMP evasion.';
-  const axes = [
-    { key: 'flick', val: flickSpeedAxis, msg: 'Elite first-shot snap latency — your Time-to-Damage rivals tournament pros.' },
-    { key: 'precision', val: precisionAxis, msg: 'Surgical crosshair discipline with high bullseye critical conversion.' },
-    { key: 'tracking', val: trackingAxis, msg: 'Rock-steady beam tracking on evasive strafe shields.' },
-    { key: 'clutch', val: clutchAxis, msg: 'High-composure Overtime multi-kill chains under boss pressure.' }
-  ].sort((a, b) => b.val - a.val);
-
-  if (axes[0].val >= 72) {
-    coachCallout = axes[0].msg;
+  let coachCallout = 'Balanced mechanics across counter-strafe reads, tracking, and EMP evasion.';
+  if (suddenDeathEliminated) {
+    coachCallout = 'Sky Nightmare Sudden Death! Prioritize violet Lock-On Snipers and save Sky-Dash for EMP rings.';
+  } else if (sniperHitsTaken >= 2) {
+    coachCallout = 'Eliminate violet Lock-On Snipers first (or Sky-Dash their beam) to protect your 1.15x Flawless Aegis bonus.';
   } else if (decoysHit >= 2) {
-    coachCallout = 'Watch crimson hazard decoys — holding fire preserves your combo multiplier.';
-  } else if (accuracyPct < 58 && shotsFired >= 10) {
-    coachCallout = 'Pace micro-adjustments slightly for higher bullseye crits and unbroken combos.';
+    coachCallout = 'Trigger discipline: skip crimson X-octagon decoys to keep Heat Lv.5 Sky Inferno burning.';
+  } else if (accuracyPct < 60 && shotsFired >= 12) {
+    coachCallout = 'Pace rapid taps to let crosshair recoil bloom settle — tight bursts convert 2x bullseyes.';
+  } else {
+    const axes = [
+      { key: 'flick', val: flickSpeedAxis, msg: 'Razor-sharp first-shot snap latency and 1-2-3 Flick Chain execution.' },
+      { key: 'precision', val: precisionAxis, msg: 'Surgical recoil discipline with elite bullseye and Counter-Snipe conversion.' },
+      { key: 'tracking', val: trackingAxis, msg: 'Pro-grade counter-strafe reads on evasive Juker drones and armored shields.' },
+      { key: 'clutch', val: clutchAxis, msg: 'Ice-cold Overtime composure shattering Stratos Boss armor at peak Arena Heat.' }
+    ].sort((a, b) => b.val - a.val);
+    if (axes[0].val >= 70) {
+      coachCallout = axes[0].msg;
+    }
   }
 
   return {
@@ -176,6 +204,14 @@ export function evaluateMatchTelemetry(stats) {
     targetsPerMin,
     peakCombo,
     decoysHit,
+    counterSnipes,
+    sniperHitsTaken,
+    jukersRead,
+    chainSweeps,
+    novasTriggered,
+    peakHeatLevel,
+    flawlessAegis,
+    suddenDeathEliminated,
     skySurgesTriggered,
     glitchNodesSquashed,
     radar: {

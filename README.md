@@ -23,10 +23,11 @@ Convention-center esports booths (DreamHack, VCT, LCS Fan Fest, GDC) suffer from
 2. **`1v1 Friend Booth Duel` (2-Player Back-to-Back Same-Seed Showdown):**
    - Two friends waiting in line together enter `PLAYER 1` and `PLAYER 2` tags. Player 1 sets the benchmark and Ghost track; Player 2 immediately races Player 1's live Golden Ghost on the **exact same tournament seed** to crown an instant **`1v1 BOOTH DUEL CHAMPION`**.
 
-3. **3 Distinct Esports Skill Drills (Under 90 Seconds, Zero Tutorial):**
-   - **`75s Cloud9 Pro Combine`**: 3-phase Gauntlet (*Sky Flick & 2x Bullseye Crits* -> *Strafe-Shield Laser Tracking & EMP Sky-Dash* -> *Clutch Overtime: Stratos Nexus Boss & JetBrains `0-Day Glitch` Frenzy* with `2.5x SKY-SURGE OVERDRIVE`).
-   - **`45s Tactical Cover Peek & Angle-Clear`**: Adds geometric cover barriers (`A-PILLAR`, `B-BUNKER`) that absorb wall-shots harmlessly while awarding **`1.35x PEEK SNAP`** crits on targets emerging from cover.
-   - **`30s High-APM Orb-Kite & Dodge Blitz`**: Fast-spawning dual-cluster kiting drill (`1.1s` rapid Sky-Dash cooldown + live **Actions-Per-Minute `APM`** telemetry) for peak convention queue rush hours (`~95 fans/hour/station`).
+3. **3 Selectable Difficulty Tiers + Live Adaptive `HEAT I–V` Director (`src/engine/arena.js`):**
+   - **`C9 Pro Roster (Hard · 1.35x — Default)`**: Tighter `0.86x` esports hitboxes, cursor-evading **Counter-Strafe `Juker` Drones**, tightening **Violet Lock-On `Threat Snipers`**, **`1 -> 2 -> 3` Tethered Flick Chains**, **Emerald `Splitter` Prisms**, and **Armored `Stratos Nexus` Boss Shield Breaks**!
+   - **`Sky Nightmare (1.85x · 3-Hit Aegis Sudden Death)`**: Surgical `0.75x` hitboxes, `1.82x` velocity, dual overlapping EMP crossfires, 4-node Omega Boss, and **true 3-Hit Sudden Death Elimination** for hardcore pros!
+   - **`Varsity Booth (Standard · 1.0x)`**: Smooth entry speed that dynamically ramps up via the **Live Adaptive `HEAT I -> HEAT V: SKY INFERNO` Director** as your streak climbs.
+   - **Tactical Combat Depth**: **Dynamic Recoil Bloom Crosshair** (rewards crisp tap discipline), **3-Bar `Aegis Shield`** (`+15% Flawless Aegis` bonus), and chargeable **`SKY-NOVA [Key E / Q / MMB]`** Ultimate (`0.52x` Chronos Bullet-Time + arena threat detonation) across all 3 drills (`75s Pro Combine`, `45s Tactical Cover Peek`, `30s High-APM Blitz`).
 
 4. **100% Air-Gapped QR Take-Home Scorecard (`src/ui/qrcode.js` + `?c=<signed-token>`):**
    - Even when the booth laptop has **zero Wi-Fi**, SkyPulse C9 encodes a compact `FNV-1a`-signed scorecard URL directly into a pure-JS **ISO/IEC 18004 QR Code** on the score screen (and inside the downloadable `1200x630` PNG card).

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'skypulse-c9-booth-pwa-v2';
+const CACHE_NAME = 'skypulse-c9-booth-pwa-v3';
 const OFFLINE_ASSETS = [
   './',
   './index.html',

@@ -54,6 +54,7 @@ function bootKioskPlayerStation(kiosk, params) {
 
   const arena = new SkyPulseArena({
     mode: initialState.defaultModeId,
+    difficulty: initialState.defaultDifficultyId || 'pro',
     seed: initialState.activeTournamentSeed,
     callsign: 'C9-FAN',
     attractMode: true
@@ -67,6 +68,7 @@ function bootKioskPlayerStation(kiosk, params) {
   const callsignInput = document.getElementById('callsign-input');
   const p2FieldWrap = document.getElementById('p2-field-wrap');
   const callsignP2Input = document.getElementById('callsign-p2-input');
+  const difficultySelect = document.getElementById('difficulty-select');
   const modeSelect = document.getElementById('mode-select');
   const seedInput = document.getElementById('seed-input');
   const soloTabBtn = document.getElementById('tab-solo-btn');
@@ -77,6 +79,8 @@ function bootKioskPlayerStation(kiosk, params) {
   const nextFanBtn = document.getElementById('next-fan-btn');
   const replaySameBtn = document.getElementById('replay-same-btn');
   const downloadCardBtn = document.getElementById('download-card-btn');
+  const touchActionBar = document.getElementById('touch-action-bar');
+  const touchNovaBtn = document.getElementById('touch-nova-btn');
   const touchDashBtn = document.getElementById('touch-dash-btn');
   const openSpectatorBtn = document.getElementById('open-spectator-btn');
   const cvdBtn = document.getElementById('cvd-btn');
@@ -100,10 +104,14 @@ function bootKioskPlayerStation(kiosk, params) {
   let lastBroadcastMs = 0;
   let prevGamepadShoot = false;
   let prevGamepadDash = false;
+  let prevGamepadNova = false;
 
   // Initialize controls
   seedInput.value = params.get('seed') || initialState.activeTournamentSeed;
   modeSelect.value = initialState.defaultModeId;
+  if (difficultySelect) {
+    difficultySelect.value = params.get('difficulty') || initialState.defaultDifficultyId || 'pro';
+  }
   updateCvdButtonLabel(initialState.cvdHighContrast);
   renderSidebarLeaderboard(kiosk);
   renderBoothTelemetryBar(kiosk);
@@ -130,6 +138,7 @@ function bootKioskPlayerStation(kiosk, params) {
     const st = kiosk.getState();
     arena.configure({
       mode: st.defaultModeId,
+      difficulty: st.defaultDifficultyId || 'pro',
       seed: st.activeTournamentSeed,
       callsign: 'AI-DEMO',
       attractMode: true,
@@ -138,13 +147,14 @@ function bootKioskPlayerStation(kiosk, params) {
     attractOverlay.classList.remove('hidden');
     handoffOverlay.classList.add('hidden');
     resultsOverlay.classList.add('hidden');
-    touchDashBtn.classList.add('hidden');
+    if (touchActionBar) touchActionBar.classList.add('hidden');
     kiosk.broadcastIdleStatus('ATTRACT');
   }
 
-  function beginCountdownForArena({ callsign, modeId, seed, ghost, duelLabel = '' }) {
+  function beginCountdownForArena({ callsign, modeId, difficultyId, seed, ghost, duelLabel = '' }) {
     arena.configure({
       mode: modeId,
+      difficulty: difficultyId || 'pro',
       seed,
       callsign,
       attractMode: false,
@@ -154,7 +164,7 @@ function bootKioskPlayerStation(kiosk, params) {
     attractOverlay.classList.add('hidden');
     handoffOverlay.classList.add('hidden');
     resultsOverlay.classList.add('hidden');
-    touchDashBtn.classList.remove('hidden');
+    if (touchActionBar) touchActionBar.classList.remove('hidden');
 
     lifecycle = 'COUNTDOWN';
     countdownSec = 2.3;
@@ -163,10 +173,11 @@ function bootKioskPlayerStation(kiosk, params) {
     kiosk.broadcastIdleStatus(`COUNTDOWN · ${callsign}`);
   }
 
-  function startFanSession(overrideModeId = null, keepCallsign = false, forceDuel = null) {
+  function startFanSession(overrideModeId = null, keepCallsign = false, forceDuel = null, overrideDiffId = null) {
     synth.unlock();
     const st = kiosk.getState();
     const chosenMode = overrideModeId || modeSelect.value || st.defaultModeId;
+    const chosenDiff = overrideDiffId || (difficultySelect ? difficultySelect.value : null) || st.defaultDifficultyId || 'pro';
     const p1Tag = sanitizeCallsign(callsignInput.value || 'C9-P1');
     if (!keepCallsign) callsignInput.value = p1Tag;
 
@@ -185,6 +196,7 @@ function bootKioskPlayerStation(kiosk, params) {
         active: true,
         stage: 1,
         modeId: chosenMode,
+        difficultyId: chosenDiff,
         seed: chosenSeed,
         p1Tag,
         p2Tag,
@@ -195,6 +207,7 @@ function bootKioskPlayerStation(kiosk, params) {
       beginCountdownForArena({
         callsign: p1Tag,
         modeId: chosenMode,
+        difficultyId: chosenDiff,
         seed: chosenSeed,
         ghost: kiosk.getChampionGhostForMode(chosenMode),
         duelLabel: '1v1 DUEL [P1/2]'
@@ -206,6 +219,7 @@ function bootKioskPlayerStation(kiosk, params) {
     beginCountdownForArena({
       callsign: p1Tag,
       modeId: chosenMode,
+      difficultyId: chosenDiff,
       seed: chosenSeed,
       ghost: kiosk.getChampionGhostForMode(chosenMode),
       duelLabel: ''
@@ -219,6 +233,7 @@ function bootKioskPlayerStation(kiosk, params) {
     beginCountdownForArena({
       callsign: duelSession.p2Tag,
       modeId: duelSession.modeId,
+      difficultyId: duelSession.difficultyId,
       seed: duelSession.seed,
       ghost: duelSession.p1Ghost,
       duelLabel: `1v1 VS ${duelSession.p1Tag}`
@@ -226,7 +241,7 @@ function bootKioskPlayerStation(kiosk, params) {
   }
 
   function handleMatchCompleted(summary) {
-    touchDashBtn.classList.add('hidden');
+    if (touchActionBar) touchActionBar.classList.add('hidden');
     const recordedGhost = arena.getRecordedGhost();
     const recorded = kiosk.recordCompletedMatch(summary, recordedGhost);
     renderSidebarLeaderboard(kiosk, recorded.entry.id);
@@ -299,6 +314,11 @@ function bootKioskPlayerStation(kiosk, params) {
     if (lifecycle !== 'PLAYING') return;
     ev.preventDefault();
     const pt = toArenaCoords(ev.clientX, ev.clientY);
+    if (ev.button === 1) {
+      const nova = arena.triggerSkyNova();
+      if (nova) synth.handleArenaEvents(arena.events);
+      return;
+    }
     if (ev.button === 2) {
       const dashed = arena.triggerDash(pt.x, pt.y);
       if (dashed) synth.handleArenaEvents([{ type: 'dash', pan: 0 }]);
@@ -312,6 +332,17 @@ function bootKioskPlayerStation(kiosk, params) {
 
   window.addEventListener('pointerup', () => arena.setFiring(false));
   canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+
+  if (touchNovaBtn) {
+    touchNovaBtn.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (lifecycle === 'PLAYING') {
+        const nova = arena.triggerSkyNova();
+        if (nova) synth.handleArenaEvents(arena.events);
+      }
+    });
+  }
 
   touchDashBtn.addEventListener('pointerdown', (ev) => {
     ev.preventDefault();
@@ -329,6 +360,16 @@ function bootKioskPlayerStation(kiosk, params) {
       if (ev.key === 'Enter' && lifecycle === 'ATTRACT') {
         ev.preventDefault();
         startFanSession();
+      }
+      return;
+    }
+
+    if (lifecycle === 'PLAYING' && (ev.code === 'KeyE' || ev.code === 'KeyQ' || ev.code === 'ShiftLeft' || ev.code === 'ShiftRight')) {
+      ev.preventDefault();
+      const nova = arena.triggerSkyNova();
+      if (nova) {
+        synth.handleArenaEvents(arena.events);
+        pulseGamepadHaptics([{ type: 'sky_surge' }]);
       }
       return;
     }
@@ -378,6 +419,7 @@ function bootKioskPlayerStation(kiosk, params) {
 
     const shootPressed = Boolean(gp.buttons[0]?.pressed || gp.buttons[7]?.pressed || gp.buttons[5]?.pressed);
     const dashPressed = Boolean(gp.buttons[1]?.pressed || gp.buttons[4]?.pressed || gp.buttons[6]?.pressed);
+    const novaPressed = Boolean(gp.buttons[3]?.pressed || gp.buttons[2]?.pressed);
     const startPressed = Boolean(gp.buttons[9]?.pressed);
 
     if (lifecycle === 'PLAYING') {
@@ -391,6 +433,13 @@ function bootKioskPlayerStation(kiosk, params) {
         const dashed = arena.triggerDash(arena.cursor.x + axX * 150, arena.cursor.y + axY * 150);
         if (dashed) synth.handleArenaEvents([{ type: 'dash', pan: 0 }]);
       }
+      if (novaPressed && !prevGamepadNova) {
+        const nova = arena.triggerSkyNova();
+        if (nova) {
+          synth.handleArenaEvents(arena.events);
+          pulseGamepadHaptics([{ type: 'sky_surge' }], gp);
+        }
+      }
     } else if (startPressed && !prevGamepadShoot) {
       if (lifecycle === 'ATTRACT') startFanSession();
       else if (lifecycle === 'DUEL_HANDOFF') startDuelPlayerTwo();
@@ -399,6 +448,7 @@ function bootKioskPlayerStation(kiosk, params) {
 
     prevGamepadShoot = shootPressed || startPressed;
     prevGamepadDash = dashPressed;
+    prevGamepadNova = novaPressed;
   }
 
   function pulseGamepadHaptics(events = [], padOverride = null) {
@@ -473,7 +523,8 @@ function bootKioskPlayerStation(kiosk, params) {
       boothName: document.getElementById('admin-booth-name').value,
       activeTournamentSeed: document.getElementById('admin-seed').value,
       lockTournamentSeed: document.getElementById('admin-lock-seed').checked,
-      defaultModeId: modeSelect.value
+      defaultModeId: modeSelect.value,
+      defaultDifficultyId: difficultySelect ? difficultySelect.value : 'pro'
     });
     seedInput.value = updated.activeTournamentSeed;
     renderBoothTelemetryBar(kiosk);
@@ -546,6 +597,13 @@ function bootKioskPlayerStation(kiosk, params) {
       }
     } else if (lifecycle === 'PLAYING') {
       const events = arena.step(dt);
+      if (touchNovaBtn) {
+        const ready = arena.novaCharge >= 100;
+        touchNovaBtn.classList.toggle('nova-ready', ready);
+        touchNovaBtn.textContent = arena.bulletTimeRemainingSec > 0
+          ? `BULLET-TIME ${arena.bulletTimeRemainingSec.toFixed(1)}s`
+          : (ready ? '★ SKY-NOVA READY [E]' : `SKY-NOVA [E]: ${Math.floor(arena.novaCharge)}%`);
+      }
       if (events.length > 0) {
         synth.handleArenaEvents(events);
         if (events.some((e) => e.type === 'match_complete')) {
@@ -623,8 +681,11 @@ function renderSidebarLeaderboard(kiosk, highlightId = null) {
 function populateResultsOverlay(summary, recorded, duelReport = null) {
   document.getElementById('res-callsign').textContent = summary.callsign;
   const tierEl = document.getElementById('res-tier');
-  tierEl.textContent = `${summary.tier.label} · ${summary.skyRating} SR`;
-  tierEl.style.color = summary.tier.accent;
+  const aegisTag = summary.suddenDeathEliminated
+    ? 'SUDDEN DEATH ELIMINATED'
+    : (summary.flawlessAegis ? 'FLAWLESS AEGIS +15%' : `HEAT LV.${summary.peakHeatLevel || 1}`);
+  tierEl.textContent = `${summary.tier.label} · ${summary.skyRating} SR · ${summary.difficultyShortTag || 'C9 PRO'} · ${aegisTag}`;
+  tierEl.style.color = summary.suddenDeathEliminated ? '#EF4444' : summary.tier.accent;
 
   const duelBanner = document.getElementById('res-duel-banner');
   if (duelReport) {
